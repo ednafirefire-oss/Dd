@@ -1,0 +1,414 @@
+name: Executar Comandos Linux
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  rodar-linux:
+    name: "Linlux Windows 11 (AnyDesk 50+ Apps)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+        continue-on-error: true
+
+      - name: 1. Instalar Interface Windows 11, Chrome & AnyDesk
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt update -y
+          sudo apt install -y xfce4 xfce4-goodies xfce4-terminal xfce4-taskmanager xvfb dbus-x11 pulseaudio papirus-icon-theme librsvg2-bin wget curl jq gpg ca-certificates
+
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -O /tmp/chrome.deb
+            sudo apt install -y /tmp/chrome.deb || sudo apt --fix-broken install -y
+          fi
+
+          sudo mkdir -p /etc/apt/keyrings
+          if wget -qO /tmp/anydesk.deb "https://deb.anydesk.com/pool/main/a/anydesk/anydesk_8.1.1_amd64.deb" && [ -s /tmp/anydesk.deb ]; then
+            sudo apt install -y /tmp/anydesk.deb || sudo apt --fix-broken install -y
+          elif wget -qO /tmp/anydesk.deb "https://download.anydesk.com/linux/anydesk_6.4.0-1_amd64.deb" && [ -s /tmp/anydesk.deb ]; then
+            sudo apt install -y /tmp/anydesk.deb || sudo apt --fix-broken install -y
+          fi
+
+          if ! command -v anydesk >/dev/null 2>&1; then
+            curl -fsSL https://keys.anydesk.com/repos/DEB-GPG-KEY | sudo gpg --dearmor --yes -o /etc/apt/keyrings/anydesk.gpg
+            echo "deb [signed-by=/etc/apt/keyrings/anydesk.gpg] https://deb.anydesk.com/ all main" | sudo tee /etc/apt/sources.list.d/anydesk-stable.list >/dev/null
+            sudo apt update -y
+            sudo apt install -y anydesk
+          fi
+
+      - name: 2. Aplicar Visual Completo do Windows 11
+        run: |
+          CFG="/home/runner/.config"
+          XFCONF="$CFG/xfce4/xfconf/xfce-perchannel-xml"
+          ICONS="/home/runner/.icons"
+          mkdir -p "$XFCONF" "$CFG/gtk-3.0" "$CFG/xfce4/panel/launcher-17" "$CFG/xfce4/panel/launcher-18" "$CFG/xfce4/panel/launcher-19" "$ICONS"
+          sudo mkdir -p /usr/share/backgrounds/xfce
+
+          cat << 'EOF' > "$ICONS/win11-start.svg"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+            <defs>
+              <linearGradient id="w11s" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#80dbff"/>
+                <stop offset="100%" stop-color="#1982e6"/>
+              </linearGradient>
+            </defs>
+            <rect x="10" y="10" width="20" height="20" rx="2" fill="url(#w11s)"/>
+            <rect x="34" y="10" width="20" height="20" rx="2" fill="url(#w11s)"/>
+            <rect x="10" y="34" width="20" height="20" rx="2" fill="url(#w11s)"/>
+            <rect x="34" y="34" width="20" height="20" rx="2" fill="url(#w11s)"/>
+          </svg>
+          EOF
+
+          cat << 'EOF' > /tmp/win11-bloom.svg
+          <?xml version="1.0" encoding="UTF-8"?>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+            <defs>
+              <radialGradient id="w11bg" cx="50%" cy="48%" r="75%">
+                <stop offset="0%" stop-color="#1e3a8a"/>
+                <stop offset="55%" stop-color="#0f172a"/>
+                <stop offset="100%" stop-color="#050816"/>
+              </radialGradient>
+              <linearGradient id="petalA" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.95"/>
+                <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.72"/>
+              </linearGradient>
+              <linearGradient id="petalB" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#bfdbfe" stop-opacity="0.85"/>
+                <stop offset="50%" stop-color="#2563eb" stop-opacity="0.82"/>
+                <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.75"/>
+              </linearGradient>
+              <linearGradient id="petalC" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0.8"/>
+              </linearGradient>
+            </defs>
+            <rect width="1920" height="1080" fill="url(#w11bg)"/>
+            <circle cx="960" cy="495" r="420" fill="#3b82f6" opacity="0.16"/>
+            <g transform="translate(960, 490)">
+              <path d="M -30,-30 C -260,-320 -420,-120 -180,20 C -90,72 -20,20 -30,-30 Z" fill="url(#petalA)"/>
+              <path d="M 10,-40 C 160,-360 400,-180 180,10 C 90,65 30,15 10,-40 Z" fill="url(#petalB)"/>
+              <path d="M -25,10 C -360,80 -280,320 -40,180 C 30,138 20,40 -25,10 Z" fill="url(#petalC)"/>
+              <path d="M 20,15 C 340,60 280,340 20,190 C -35,148 -10,45 20,15 Z" fill="url(#petalA)"/>
+              <path d="M 0,-180 C 150,-220 210,-70 80,20 C 15,65 -140,-145 0,-180 Z" fill="url(#petalB)" opacity="0.85"/>
+              <circle cx="0" cy="0" r="34" fill="#dbeafe" opacity="0.35"/>
+            </g>
+          </svg>
+          EOF
+          rsvg-convert -w 1920 -h 1080 /tmp/win11-bloom.svg -o /tmp/win11-bloom.png 2>/dev/null || cp /tmp/win11-bloom.svg /tmp/win11-bloom.png
+          sudo cp /tmp/win11-bloom.png /usr/share/backgrounds/win11-bloom.png
+          sudo cp /tmp/win11-bloom.png /usr/share/backgrounds/xfce/xfce-blue.jpg 2>/dev/null || true
+          sudo cp /tmp/win11-bloom.png /usr/share/backgrounds/xfce/xfce-stripes.png 2>/dev/null || true
+          sudo cp /tmp/win11-bloom.png /usr/share/backgrounds/xfce/xfce-teal.jpg 2>/dev/null || true
+
+          cat << 'EOF' > "$CFG/gtk-3.0/gtk.css"
+          .xfce4-panel {
+            background-color: rgba(22, 28, 42, 0.94);
+            background-image: none;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f8fafc;
+          }
+          .xfce4-panel button {
+            border-radius: 6px;
+            margin: 3px 2px;
+            color: #f8fafc;
+          }
+          .xfce4-panel .tasklist button:checked {
+            background-color: rgba(255, 255, 255, 0.12);
+            border-bottom: 3px solid #60cdff;
+          }
+          .xfce4-panel .tasklist button:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+          }
+          EOF
+
+          cat << 'EOF' > "$CFG/xfce4/panel/launcher-17/terminal.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Exec=xfce4-terminal
+          Icon=utilities-terminal
+          Name=Terminal Windows 11
+          EOF
+          cat << 'EOF' > "$CFG/xfce4/panel/launcher-18/files.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Exec=thunar /home/runner
+          Icon=system-file-manager
+          Name=Explorador de Arquivos
+          EOF
+          cat << 'EOF' > "$CFG/xfce4/panel/launcher-19/chrome.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Exec=google-chrome --no-sandbox
+          Icon=google-chrome
+          Name=Google Chrome
+          EOF
+
+          cat << 'EOF' > "$XFCONF/xfce4-panel.xml"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <channel name="xfce4-panel" version="1.0">
+            <property name="configver" type="int" value="2"/>
+            <property name="panels" type="array">
+              <value type="int" value="1"/>
+              <property name="dark-mode" type="bool" value="true"/>
+              <property name="panel-1" type="empty">
+                <property name="position" type="string" value="p=8;x=0;y=0"/>
+                <property name="length" type="uint" value="100"/>
+                <property name="position-locked" type="bool" value="true"/>
+                <property name="icon-size" type="uint" value="24"/>
+                <property name="size" type="uint" value="48"/>
+                <property name="background-style" type="uint" value="1"/>
+                <property name="background-rgba" type="array">
+                  <value type="double" value="0.062745"/>
+                  <value type="double" value="0.090196"/>
+                  <value type="double" value="0.149020"/>
+                  <value type="double" value="0.93"/>
+                </property>
+                <property name="plugin-ids" type="array">
+                  <value type="int" value="3"/>
+                  <value type="int" value="1"/>
+                  <value type="int" value="18"/>
+                  <value type="int" value="19"/>
+                  <value type="int" value="17"/>
+                  <value type="int" value="2"/>
+                  <value type="int" value="4"/>
+                  <value type="int" value="6"/>
+                  <value type="int" value="12"/>
+                  <value type="int" value="15"/>
+                </property>
+              </property>
+            </property>
+            <property name="plugins" type="empty">
+              <property name="plugin-1" type="string" value="applicationsmenu">
+                <property name="button-title" type="string" value="Iniciar"/>
+                <property name="show-button-title" type="bool" value="false"/>
+                <property name="button-icon" type="string" value="/home/runner/.icons/win11-start.svg"/>
+              </property>
+              <property name="plugin-2" type="string" value="tasklist">
+                <property name="grouping" type="uint" value="1"/>
+                <property name="flat-buttons" type="bool" value="true"/>
+                <property name="show-handle" type="bool" value="false"/>
+              </property>
+              <property name="plugin-3" type="string" value="separator">
+                <property name="expand" type="bool" value="true"/>
+                <property name="style" type="uint" value="0"/>
+              </property>
+              <property name="plugin-4" type="string" value="separator">
+                <property name="expand" type="bool" value="true"/>
+                <property name="style" type="uint" value="0"/>
+              </property>
+              <property name="plugin-6" type="string" value="systray">
+                <property name="square-icons" type="bool" value="true"/>
+              </property>
+              <property name="plugin-12" type="string" value="clock">
+                <property name="digital-date-format" type="string" value="%d/%m/%Y"/>
+                <property name="digital-time-format" type="string" value="%H:%M"/>
+                <property name="digital-layout" type="uint" value="3"/>
+              </property>
+              <property name="plugin-15" type="string" value="showdesktop"/>
+              <property name="plugin-17" type="string" value="launcher">
+                <property name="items" type="array"><value type="string" value="terminal.desktop"/></property>
+              </property>
+              <property name="plugin-18" type="string" value="launcher">
+                <property name="items" type="array"><value type="string" value="files.desktop"/></property>
+              </property>
+              <property name="plugin-19" type="string" value="launcher">
+                <property name="items" type="array"><value type="string" value="chrome.desktop"/></property>
+              </property>
+            </property>
+          </channel>
+          EOF
+
+          cat << 'EOF' > "$XFCONF/xsettings.xml"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <channel name="xsettings" version="1.0">
+            <property name="Net" type="empty">
+              <property name="ThemeName" type="string" value="Adwaita-dark"/>
+              <property name="IconThemeName" type="string" value="Papirus-Dark"/>
+            </property>
+          </channel>
+          EOF
+
+          cat << 'EOF' > "$XFCONF/xfce4-desktop.xml"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <channel name="xfce4-desktop" version="1.0">
+            <property name="backdrop" type="empty">
+              <property name="screen0" type="empty">
+                <property name="monitorscreen" type="empty">
+                  <property name="workspace0" type="empty">
+                    <property name="color-style" type="int" value="0"/>
+                    <property name="image-style" type="int" value="5"/>
+                    <property name="last-image" type="string" value="/usr/share/backgrounds/win11-bloom.png"/>
+                  </property>
+                </property>
+                <property name="monitor0" type="empty">
+                  <property name="workspace0" type="empty">
+                    <property name="color-style" type="int" value="0"/>
+                    <property name="image-style" type="int" value="5"/>
+                    <property name="last-image" type="string" value="/usr/share/backgrounds/win11-bloom.png"/>
+                  </property>
+                </property>
+              </property>
+            </property>
+            <property name="desktop-icons" type="empty">
+              <property name="icon-size" type="uint" value="44"/>
+              <property name="style" type="int" value="2"/>
+            </property>
+          </channel>
+          EOF
+
+          sudo Xvfb :0 -screen 0 1920x1080x24 +extension GLX +render -noreset >/tmp/xvfb.log 2>&1 &
+          sleep 2
+          export DISPLAY=:0
+          nohup dbus-launch --exit-with-session xfce4-session >/tmp/xfce.log 2>&1 &
+          sleep 4
+
+          PW="Samurai@2026!"
+          echo "runner:$PW" | sudo chpasswd
+
+      - name: 3. Criar 50+ Apps e Jogos com Fotos Reais
+        run: |
+          DESK="/home/runner/Desktop"
+          ICONS="/home/runner/.icons"
+          mkdir -p "$DESK" "$ICONS"
+          sudo chmod 777 "$DESK"
+
+          create_app() {
+            local name="$1"
+            local url="$2"
+            local domain="$3"
+            local icon="$ICONS/${domain}.png"
+
+            if [ ! -s "$icon" ]; then
+              curl -fsSL --max-time 5 "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${domain}&size=128" -o "$icon" 2>/dev/null || rm -f "$icon"
+              if [ ! -s "$icon" ]; then
+                curl -fsSL --max-time 5 "https://icons.duckduckgo.com/ip3/${domain}.ico" -o "$icon" 2>/dev/null || rm -f "$icon"
+              fi
+            fi
+
+            cat <<EOF > "$DESK/${name}.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=${name}
+          Comment=${name}
+          Exec=google-chrome --no-sandbox --app=${url} --start-maximized
+          Icon=${icon}
+          Terminal=false
+          StartupNotify=false
+          EOF
+            chmod +x "$DESK/${name}.desktop"
+          }
+
+          create_app "Stardesk Cloud Gaming" "https://stardesk.net/app" "stardesk.net"
+          create_app "GeForce NOW" "https://play.geforcenow.com" "geforcenow.com"
+          create_app "Xbox Cloud Gaming" "https://www.xbox.com/play" "xbox.com"
+          create_app "Poki Jogos Online" "https://poki.com" "poki.com"
+          create_app "1v1.LOL Battle Royale" "https://1v1.lol" "justbuild.lol"
+          create_app "Krunker.io FPS 3D" "https://krunker.io" "krunker.io"
+          create_app "RetroArch Jogos Retro" "https://web.retroarch.com" "libretro.com"
+          create_app "Slither.io" "https://slither.io" "slither.io"
+          create_app "Agar.io" "https://agar.io" "agar.io"
+          create_app "CrazyGames" "https://www.crazygames.com" "crazygames.com"
+          create_app "Friv Jogos" "https://www.friv.com" "friv.com"
+          create_app "Y8 Jogos" "https://www.y8.com" "y8.com"
+          create_app "Roblox Web" "https://www.roblox.com" "roblox.com"
+          create_app "YouTube" "https://www.youtube.com" "youtube.com"
+          create_app "Twitch" "https://www.twitch.tv" "twitch.tv"
+          create_app "Netflix" "https://www.netflix.com" "netflix.com"
+          create_app "TikTok" "https://www.tiktok.com" "tiktok.com"
+          create_app "Crunchyroll Animes" "https://www.crunchyroll.com" "crunchyroll.com"
+          create_app "Disney Plus" "https://www.disneyplus.com" "disneyplus.com"
+          create_app "Prime Video" "https://www.primevideo.com" "primevideo.com"
+          create_app "Max HBO" "https://www.max.com" "max.com"
+          create_app "Pluto TV Gratis" "https://pluto.tv" "pluto.tv"
+          create_app "Kick Streaming" "https://kick.com" "kick.com"
+          create_app "Spotify" "https://open.spotify.com" "spotify.com"
+          create_app "YouTube Music" "https://music.youtube.com" "music.youtube.com"
+          create_app "SoundCloud" "https://soundcloud.com" "soundcloud.com"
+          create_app "Deezer" "https://www.deezer.com" "deezer.com"
+          create_app "Discord" "https://discord.com/app" "discord.com"
+          create_app "WhatsApp Web" "https://web.whatsapp.com" "whatsapp.com"
+          create_app "Telegram Web" "https://web.telegram.org/k/" "telegram.org"
+          create_app "Instagram" "https://www.instagram.com" "instagram.com"
+          create_app "Twitter X" "https://x.com" "x.com"
+          create_app "Reddit" "https://www.reddit.com" "reddit.com"
+          create_app "Pinterest" "https://www.pinterest.com" "pinterest.com"
+          create_app "ChatGPT" "https://chatgpt.com" "openai.com"
+          create_app "Canva" "https://www.canva.com" "canva.com"
+          create_app "Photopea Photoshop" "https://www.photopea.com" "photopea.com"
+          create_app "Google Drive" "https://drive.google.com" "drive.google.com"
+          create_app "Notion" "https://www.notion.so" "notion.so"
+          create_app "GitHub" "https://github.com" "github.com"
+          create_app "Speedtest (10 Gbps)" "https://www.speedtest.net" "speedtest.net"
+
+          cat <<EOF > "$DESK/Este-Computador.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=Este Computador
+          Exec=thunar /home/runner
+          Icon=computer
+          Terminal=false
+          EOF
+
+          cat <<EOF > "$DESK/Terminal.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=Terminal Windows 11
+          Exec=xfce4-terminal
+          Icon=utilities-terminal
+          Terminal=false
+          EOF
+
+          cat <<EOF > "$DESK/Gerenciador-Tarefas.desktop"
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=Gerenciador de Tarefas
+          Exec=xfce4-taskmanager
+          Icon=utilities-system-monitor
+          Terminal=false
+          EOF
+
+          chmod +x "$DESK"/*.desktop
+          for f in "$DESK"/*.desktop; do
+            dbus-launch gio set "$f" metadata::trusted true 2>/dev/null || true
+          done
+
+      - name: 4. Obter ID do AnyDesk e Mostrar Credenciais
+        run: |
+          PW="Samurai@2026!"
+          sudo systemctl enable anydesk || true
+          sudo systemctl restart anydesk || sudo nohup anydesk --service >/tmp/anydesk-svc.log 2>&1 &
+          sleep 5
+
+          echo "$PW" | sudo anydesk --set-password || true
+          DISPLAY=:0 nohup anydesk --tray >/tmp/anydesk-tray.log 2>&1 &
+          sleep 3
+
+          AD_ID=""
+          for i in {1..25}; do
+            AD_ID=$(anydesk --get-id 2>/dev/null | tr -d '[:space:]')
+            if [[ "$AD_ID" =~ ^[0-9]{6,}$ ]]; then
+              break
+            fi
+            if [ -f /etc/anydesk/system.conf ]; then
+              CONF_ID=$(grep 'ad.anynet.id' /etc/anydesk/system.conf | cut -d'=' -f2 | tr -d '[:space:]')
+              if [[ "$CONF_ID" =~ ^[0-9]{6,}$ ]]; then
+                AD_ID="$CONF_ID"
+                break
+              fi
+            fi
+            sleep 2
+            
